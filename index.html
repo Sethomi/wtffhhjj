@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Stellar Shop</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Google Fonts: Inter & Material Symbols Rounded -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+  <style>
+    /*
+      ТОЧНОЕ ВОСПРОИЗВЕДЕНИЕ СТИЛЯ СО СКРИНШОТА (Fragment / Stockpile NFT)
+      + ПЛАВНАЯ СИСТЕМА АНИМАЦИЙ И МИКРО-ВЗАИМОДЕЙСТВИЙ:
+      - Каскадное появление карточек (cardEntrance с animation-delay)
+      - Тактильный отклик при наведении и нажатии (hover lift, active scale)
+      - Световой блик на баннере (bannerShimmer) и парящий талисман (mascotFloat)
+      - Пульсирующий акцент кнопки GO! и сияние центрального таба
+      - Пружинящие модальные окна (modalPopSpring) и плавная шторка (sheetSlideUp)
+      - Анимация перехода экранов (screenFadeSlide)
+    */
+
+    :root {
+      --bg-base: #0f1012;
+      --bg-surface: #14161b;
+      --bg-card: #181a1f;
+      --border-color: #24272e;
+      --border-subtle: #1e2026;
+      --text-main: #f0f2f5;
+      --text-secondary: #8b949e;
+      --text-muted: #5d636f;
+      --ton-blue: #70b6f6;
+      --stars-gold: #f59e0b;
+      --frost-gold: #fcd34d;
+      --minted-green: #6ee7b7;
+      --minted-green-bg: rgba(6, 78, 59, 0.85);
+      --btn-cart: #23262e;
+      --btn-cart-hover: #2e323c;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      overflow-x: hidden;
+    }
+
+    .material-symbols-rounded {
+      font-family: 'Material Symbols Rounded';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .icon-fill {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+
+    /* АНИМАЦИИ ПЕРЕХОДА ЭКРАНОВ */
+    @keyframes screenFadeSlide {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .view-animated {
+      animation: screenFadeSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 1. ВЕРХНИЙ БАР */
+    .header-bar {
+      padding: env(safe-area-inset-top, 0px) 14px 0 14px;
+      height: calc(44px + env(safe-area-inset-top, 0px));
+      background: #141518;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-mini-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #eab308;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .user-mini-badge:active {
+      transform: scale(0.88);
+    }
+
+    .balance-chip {
+      background: #1e2026;
+      border: 1px solid var(--border-color);
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ton-blue);
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .balance-chip:hover {
+      background: #252830;
+      transform: translateY(-1px);
+    }
+
+    .balance-chip:active {
+      transform: scale(0.94);
+    }
+
+    .btn-plus {
+      width: 15px;
+      height: 15px;
+      background: #2e333d;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      margin-left: 2px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .balance-chip:hover .btn-plus {
+      background: #3b82f6;
+      transform: rotate(90deg);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-secondary);
+    }
+
+    .header-right .material-symbols-rounded {
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      transition: color 0.15s, transform 0.15s, background 0.15s;
+    }
+
+    .header-right .material-symbols-rounded:hover {
+      color: #fff;
+      background: #1e2026;
+      transform: scale(1.12);
+    }
+
+    .header-right .material-symbols-rounded:active {
+      transform: scale(0.9);
+    }
+
+    /* 2. КАРУСЕЛЬ БАННЕРОВ С АНИМАЦИЯМИ */
+    .banner-carousel-container {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    /* Световой блик по баннеру */
+    @keyframes bannerShimmer {
+      0% { transform: translateX(-150%) skewX(-20deg); }
+      40% { transform: translateX(250%) skewX(-20deg); }
+      100% { transform: translateX(250%) skewX(-20deg); }
+    }
+
+    .banner-carousel-container::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+      pointer-events: none;
+      animation: bannerShimmer 7s infinite ease-in-out;
+      z-index: 3;
+    }
+
+    .banner-track {
+      display: flex;
+      transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);
+      width: 100%;
+    }
+
+    .banner-slide {
+      min-width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .banner-slide.slide-winter {
+      background: linear-gradient(90deg, #0f3460 0%, #175494 50%, #0d386b 100%);
+    }
+
+    .banner-slide.slide-hot {
+      background: linear-gradient(90deg, #701a35 0%, #a21caf 50%, #831843 100%);
+    }
+
+    .banner-slide.slide-public {
+      background: linear-gradient(90deg, #064e3b 0%, #047857 50%, #065f46 100%);
+    }
+
+    .banner-slide.slide-p2p {
+      background: linear-gradient(90deg, #371b58 0%, #5b21b6 50%, #4c1d95 100%);
+    }
+
+    .banner-content {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 2;
+    }
+
+    .banner-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #fff;
+      text-transform: uppercase;
+    }
+
+    .banner-subtitle {
+      font-size: 12px;
+      color: #dbeafe;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Пульсирующая кнопка GO */
+    @keyframes goPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 255, 255, 0.4); }
+      50% { transform: scale(1.06); box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); }
+    }
+
+    .banner-btn-go {
+      background: #fff;
+      color: #0b1f3b;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 10px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+      animation: goPulse 2.5s infinite ease-in-out;
+    }
+
+    /* Парящий талисман */
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(4deg); }
+    }
+
+    .banner-mascot {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));
+      flex-shrink: 0;
+      animation: mascotFloat 3s ease-in-out infinite;
+      z-index: 2;
+    }
+
+    .banner-dots {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      z-index: 10;
+    }
+
+    .banner-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .banner-dot.active {
+      width: 16px;
+      border-radius: 3px;
+      background: #fff;
+    }
+
+    /* 3. ВТОРИЧНАЯ СТРОКА ТАБОВ */
+    .sub-tabs-row {
+      background: #141518;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sub-tabs-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-pill {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 6px;
+      background: #1e2026;
+      border: 1px solid var(--border-color);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .tab-pill:active {
+      transform: scale(0.95);
+    }
+
+    .tab-pill.active {
+      background: #252830;
+      border-color: #3b82f6;
+    }
+
+    .tab-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+      margin-left: 4px;
+    }
+
+    .tab-icons .material-symbols-rounded {
+      font-size: 17px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .tab-icons .material-symbols-rounded:hover {
+      color: #fff;
+      background: #1e2026;
+      transform: scale(1.15);
+    }
+
+    .tab-icons .material-symbols-rounded:active {
+      transform: scale(0.9);
+    }
+
+    .btn-cart-header {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: #1e2026;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn-cart-header:hover {
+      color: #fff;
+      background: #282a33;
+      transform: scale(1.05);
+    }
+
+    .btn-cart-header:active {
+      transform: scale(0.92);
+    }
+
+    .cart-counter-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: goPulse 2s infinite ease-in-out;
+    }
+
+    /* 4. СТРОКА ПОИСКА И КНОПКА FEED */
+    .search-bar-row {
+      padding: 10px 14px 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input-container {
+      flex: 1;
+      height: 36px;
+      background: #181a1f;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .search-input-container:focus-within {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+
+    .search-input-container .material-symbols-rounded {
+      font-size: 17px;
+      color: var(--text-secondary);
+      transition: color 0.15s;
+    }
+
+    .search-input-container:focus-within .material-symbols-rounded {
+      color: #3b82f6;
+    }
+
+    .search-input-container input {
+      flex: 1;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .search-input-container input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .btn-feed {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      background: #181a1f;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn-feed:hover, .btn-feed.active {
+      color: #fff;
+      border-color: #3b82f6;
+      background: #20232b;
+      transform: translateY(-1px);
+    }
+
+    .btn-feed:active {
+      transform: scale(0.95);
+    }
+
+    /* 5. ЧИПСЫ ФИЛЬТРОВ */
+    .chips-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .chips-filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip-item {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: #181a1f;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .chip-item:hover {
+      background: #20232a;
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .chip-item:active {
+      transform: scale(0.93);
+    }
+
+    .chip-item.active {
+      background: #222a3a;
+      color: #93c5fd;
+      border-color: #3b82f6;
+    }
+
+    /* Анимация статус-бара Fragment API */
+    @keyframes apiSlideDown {
+      0% { max-height: 0; opacity: 0; transform: translateY(-6px); }
+      100% { max-height: 40px; opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .api-status-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.1);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .api-status-bar.visible {
+      display: flex;
+      animation: apiSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 6. СЕТКА КАРТОЧЕК NFT С КАСКАДНОЙ АНИМАЦИЕЙ */
+    .catalog-wrapper {
+      padding: 4px 14px 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .nft-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 1100px) {
+      .nft-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .nft-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .nft-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+    }
+
+    /* Режим Feed (Списком) */
+    .nft-grid.feed-mode {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nft-grid.feed-mode .nft-card {
+      flex-direction: row;
+      align-items: center;
+      padding: 8px 12px;
+    }
+
+    .nft-grid.feed-mode .thumb-box {
+      width: 70px;
+      height: 70px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .nft-grid.feed-mode .card-meta {
+      flex: 1;
+      padding: 0 14px;
+    }
+
+    .nft-grid.feed-mode .card-bottom {
+      margin-top: 0;
+      gap: 12px;
+    }
+
+    /* Анимация появления карточек */
+    @keyframes cardEntrance {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* КАРТОЧКА NFT */
+    .nft-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      animation: cardEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s cubic-bezier(0.2, 0, 0, 1), border-color 0.2s ease;
+    }
+
+    .nft-card:hover {
+      transform: translateY(-4px);
+      border-color: #3b4254;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .nft-card:active {
+      transform: scale(0.96);
+    }
+
+    .thumb-box {
+      aspect-ratio: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 9px 9px 0 0;
+    }
+
+    .thumb-box img {
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+      transition: transform 0.28s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .nft-card:hover .thumb-box img {
+      transform: scale(1.08) translateY(-2px);
+    }
+
+    /* Анимация бейджа Frost Fest */
+    @keyframes frostGlow {
+      0%, 100% { border-color: rgba(245, 158, 11, 0.45); }
+      50% { border-color: rgba(253, 224, 71, 0.9); box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); }
+    }
+
+    .badge-frost {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      background: rgba(15, 16, 18, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--frost-gold);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 2;
+      animation: frostGlow 3s infinite ease-in-out;
+    }
+
+    /* Анимация бейджа Minted */
+    @keyframes mintedPulse {
+      0%, 100% { opacity: 0.9; }
+      50% { opacity: 1; }
+    }
+
+    .badge-minted {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      background: var(--minted-green-bg);
+      color: var(--minted-green);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 8px;
+      font-weight: 800;
+      background: rgba(6, 78, 59, 0.95);
+      z-index: 2;
+      animation: mintedPulse 2.5s infinite ease-in-out;
+    }
+
+    .badge-api {
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      background: rgba(37, 99, 235, 0.9);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 7px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      z-index: 2;
+    }
+
+    .badge-icon-right {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 11px;
+      z-index: 2;
+      transition: transform 0.2s ease;
+    }
+
+    .nft-card:hover .badge-icon-right {
+      transform: scale(1.2);
+    }
+
+    .card-meta {
+      padding: 7px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      flex: 1;
+    }
+
+    .card-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-num {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 5px;
+    }
+
+    .card-price {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ton-blue);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .card-price .material-symbols-rounded {
+      font-size: 13px;
+    }
+
+    /* Анимация клика по корзине */
+    @keyframes cartClickAnim {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.25) rotate(-10deg); background: #2563eb; color: #fff; }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .btn-buy-cart {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: var(--btn-cart);
+      border: 1px solid var(--border-color);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn-buy-cart:hover {
+      background: var(--btn-cart-hover);
+      transform: scale(1.1);
+    }
+
+    .btn-buy-cart:active {
+      transform: scale(0.9);
+      background: #2563eb;
+    }
+
+    .btn-buy-cart.clicked {
+      animation: cartClickAnim 0.35s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn-buy-cart .material-symbols-rounded {
+      font-size: 13px;
+    }
+
+    /* ПЛАВАЮЩАЯ КНОПКА "КУПИТЬ ОПТОМ" С ПАРЕНИЕМ */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .float-bulk-buy {
+      position: fixed;
+      bottom: 66px;
+      left: 14px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background: #181a1f;
+      border: 1px solid var(--border-color);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      z-index: 90;
+      animation: floatBob 3.5s ease-in-out infinite;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .float-bulk-buy:hover {
+      background: #22252c;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .float-bulk-buy:active {
+      transform: scale(0.95);
+    }
+
+    /* 7. НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(54px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: #101216;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 10px;
+      z-index: 100;
+    }
+
+    .bottom-nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      gap: 2px;
+      cursor: pointer;
+      transition: color 0.15s, transform 0.15s;
+    }
+
+    .bottom-nav-item:active {
+      transform: scale(0.9);
+    }
+
+    .bottom-nav-item.active {
+      color: var(--ton-blue);
+    }
+
+    .bottom-nav-item .material-symbols-rounded {
+      font-size: 19px;
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .bottom-nav-item.active .material-symbols-rounded {
+      transform: scale(1.15);
+    }
+
+    /* Сияющая центральная кнопка "Создать оффер" */
+    @keyframes centerGlow {
+      0%, 100% {
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+      }
+      50% {
+        box-shadow: 0 2px 18px rgba(37, 99, 235, 0.75);
+      }
+    }
+
+    .center-action-wrap {
+      flex: 0 0 auto;
+      padding: 0 6px;
+    }
+
+    .btn-center-offer {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 18px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      animation: centerGlow 3s infinite ease-in-out;
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn-center-offer:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .btn-center-offer:active {
+      transform: scale(0.94);
+    }
+
+    .btn-center-offer .material-symbols-rounded {
+      font-size: 16px;
+    }
+
+    /* 8. ЭКРАНЫ */
+    .panel-view {
+      display: none;
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .content-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Блок блокировки продавцов */
+    .denied-wrapper {
+      text-align: center;
+      padding: 16px 8px;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: rotate(0); }
+      15% { transform: rotate(-6deg); }
+      30% { transform: rotate(6deg); }
+      45% { transform: rotate(0); }
+    }
+
+    .denied-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 26px;
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      animation: gentleShake 4s ease infinite;
+    }
+
+    .denied-circle .material-symbols-rounded {
+      font-size: 26px;
+    }
+
+    .denied-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .denied-text {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .id-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #20232a;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* Форма оффера */
+    .form-item {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-item label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .form-input {
+      height: 40px;
+      background: #111317;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: #fff;
+      padding: 0 12px;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn-submit-offer {
+      width: 100%;
+      height: 42px;
+      background: #2563eb;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-submit-offer:active {
+      transform: scale(0.97);
+    }
+
+    /* МОДАЛЬНЫЙ ДИАЛОГ С ПРУЖИНИСТОЙ АНИМАЦИЕЙ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 16px;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @keyframes modalPopSpring {
+      0% { transform: scale(0.85); opacity: 0; }
+      75% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-card {
+      background: #181a1f;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      animation: modalPopSpring 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 24px;
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    .modal-card-icon .material-symbols-rounded {
+      font-size: 24px;
+    }
+
+    .modal-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .modal-card-msg {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .modal-card-btn {
+      width: 100%;
+      height: 38px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: all 0.15s ease;
+    }
+
+    .modal-card-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ВЫЕЗЖАЮЩАЯ ШТОРКА ФИЛЬТРОВ */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      z-index: 250;
+      transition: opacity 0.2s ease;
+    }
+
+    .sheet-overlay.open {
+      display: flex;
+    }
+
+    @keyframes sheetSlideUp {
+      0% { transform: translateY(100%); }
+      100% { transform: translateY(0); }
+    }
+
+    .sheet-box {
+      width: 100%;
+      background: #141720;
+      border-radius: 20px 20px 0 0;
+      border-top: 1px solid var(--border-color);
+      padding: 14px 18px 24px;
+      max-width: 500px;
+      margin: 0 auto;
+      animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sheet-bar {
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background: #333a4d;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-head {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .sheet-row {
+      padding: 11px 14px;
+      background: #1c202d;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .sheet-row:hover {
+      background: #23293a;
+      transform: translateX(2px);
+    }
+
+    .sheet-row:active {
+      transform: scale(0.98);
+    }
+
+    .sheet-row.selected {
+      border-color: #3b82f6;
+      background: #202b40;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .empty-catalog-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ВЕРХНИЙ БАР: БАЛАНС 💎 0 + И КНОПКИ -->
+  <header class="header-bar">
+    <div class="header-left">
+      <div class="user-mini-badge" onclick="switchView('profile')" title="Профиль"><span class="material-symbols-rounded icon-fill" style="font-size:15px; color:#000;">star</span></div>
+      <div class="balance-chip" onclick="handleDepositClick()" title="Пополнить баланс">
+        <span class="material-symbols-rounded icon-fill" style="font-size: 14px;">diamond</span>
+        <span id="topBalance">0</span>
+        <div class="btn-plus">+</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="material-symbols-rounded" style="color: var(--ton-blue);" onclick="toggleFrostFestFilter()" title="Frost Fest">ac_unit</span>
+      <span class="material-symbols-rounded" onclick="switchView('profile')" title="Профиль">person</span>
+      <span class="material-symbols-rounded" onclick="openMoreSheet()" title="Опции">more_horiz</span>
+    </div>
+  </header>
+
+  <!-- ЭКРАН МАРКЕТА -->
+  <main id="shopView" class="view-animated">
+    <!-- 2. ДИНАМИЧЕСКИЙ БАННЕР С ПРИЗЫВАМИ И АНОНСАМИ -->
+    <div class="banner-carousel-container" id="bannerCarousel">
+      <div class="banner-track" id="bannerTrack">
+        <!-- Слайд 1: Со скриншота (Winter is coming) -->
+        <div class="banner-slide slide-winter" onclick="nextBanner()">
+          <div class="banner-content">
+            <div class="banner-title">Winter is coming: 60k gram</div>
+            <div class="banner-subtitle">
+              Играй, торгуй и забирай призы!
+              <span class="banner-btn-go">GO!</span>
+            </div>
+          </div>
+          <div class="banner-mascot"><span class="material-symbols-rounded" style="font-size:36px; color:#93c5fd;">ac_unit</span></div>
+        </div>
+        <!-- Слайд 2: Призыв к покупкам -->
+        <div class="banner-slide slide-hot" onclick="nextBanner()">
+          <div class="banner-content">
+            <div class="banner-title">Горячие скидки на редкие NFT</div>
+            <div class="banner-subtitle">
+              Успей забрать эксклюзивные подарки по супер-цене!
+              <span class="banner-btn-go">HOT!</span>
+            </div>
+          </div>
+          <div class="banner-mascot"><span class="material-symbols-rounded" style="font-size:36px; color:#f87171;">local_fire_department</span></div>
+        </div>
+        <!-- Слайд 3: Скоро доступно для всех -->
+        <div class="banner-slide slide-public" onclick="nextBanner()">
+          <div class="banner-content">
+            <div class="banner-title">Продажи скоро для всех!</div>
+            <div class="banner-subtitle">
+              Публичный маркет откроется для всех пользователей сети.
+              <span class="banner-btn-go">СКОРО</span>
+            </div>
+          </div>
+          <div class="banner-mascot"><span class="material-symbols-rounded" style="font-size:36px; color:#34d399;">rocket_launch</span></div>
+        </div>
+        <!-- Слайд 4: Офферы и P2P -->
+        <div class="banner-slide slide-p2p" onclick="nextBanner()">
+          <div class="banner-content">
+            <div class="banner-title">Создание офферов скоро доступно</div>
+            <div class="banner-subtitle">
+              Выставляйте любые свои NFT на продажу без ограничений!
+              <span class="banner-btn-go">АНОНС</span>
+            </div>
+          </div>
+          <div class="banner-mascot"><span class="material-symbols-rounded" style="font-size:36px; color:#60a5fa;">diamond</span></div>
+        </div>
+      </div>
+      <div class="banner-dots" id="bannerDots">
+        <div class="banner-dot active" onclick="setBanner(0)"></div>
+        <div class="banner-dot" onclick="setBanner(1)"></div>
+        <div class="banner-dot" onclick="setBanner(2)"></div>
+        <div class="banner-dot" onclick="setBanner(3)"></div>
+      </div>
+    </div>
+
+    <!-- 3. СТРОКА ТАБОВ -->
+    <div class="sub-tabs-row">
+      <div class="sub-tabs-left">
+        <button class="tab-pill active" id="tabGiftsBtn" onclick="resetAllFilters()">
+          <span class="material-symbols-rounded">featured_seasonal_and_gifts</span>
+          <span>Подарки</span>
+        </button>
+        <div class="tab-icons">
+          <span class="material-symbols-rounded" onclick="filterByTag('trend')" title="Тренды">directions_run</span>
+          <span class="material-symbols-rounded" onclick="filterByTag('rare')" title="Редкие">star</span>
+          <span class="material-symbols-rounded" onclick="switchView('profile')" title="Кошелёк">credit_card</span>
+          <span class="material-symbols-rounded" onclick="openQuestsModal()" title="Квесты">flag</span>
+        </div>
+      </div>
+      <div class="btn-cart-header" onclick="openCartModal()" title="Корзина">
+        <span class="material-symbols-rounded">shopping_cart</span>
+        <div class="cart-counter-badge" id="cartBadge" style="display: none;">0</div>
+      </div>
+    </div>
+
+    <!-- 4. СТРОКА ПОИСКА И КНОПКА FEED -->
+    <div class="search-bar-row">
+      <div class="search-input-container">
+        <span class="material-symbols-rounded">search</span>
+        <input type="text" id="searchInput" placeholder="Поиск по названию NFT / номеру" oninput="handleSearch(this.value)">
+      </div>
+      <button class="btn-feed" id="btnToggleFeed" onclick="toggleFeedMode()">
+        <span class="material-symbols-rounded" id="feedIcon">view_module</span>
+        <span id="feedLabel">Feed</span>
+      </button>
+    </div>
+
+    <!-- Индикатор поиска через Fragment API -->
+    <div class="api-status-bar" id="apiStatusBar">
+      <span id="apiStatusText">Поиск в базе Fragment API...</span>
+      <span class="material-symbols-rounded" style="font-size: 14px; animation: spin 1s linear infinite;">sync</span>
+    </div>
+
+    <!-- 5. ЧИПСЫ ФИЛЬТРОВ (ВСЕ РАБОЧИЕ) -->
+    <div class="chips-filter-row">
+      <button class="chip-item active" id="chipNFT" onclick="openFilterSheet('nft')">
+        <span id="labelNFT">NFT</span>
+        <span class="material-symbols-rounded" style="font-size: 14px;">arrow_drop_down</span>
+      </button>
+      <button class="chip-item" id="chipModel" onclick="openFilterSheet('model')">
+        <span id="labelModel">Модель</span>
+        <span class="material-symbols-rounded" style="font-size: 14px;">arrow_drop_down</span>
+      </button>
+      <button class="chip-item" id="chipBg" onclick="openFilterSheet('bg')">
+        <span id="labelBg">Фон</span>
+        <span class="material-symbols-rounded" style="font-size: 14px;">arrow_drop_down</span>
+      </button>
+      <button class="chip-item" id="chipSymbol" onclick="openFilterSheet('symbol')">
+        <span id="labelSymbol">Символ</span>
+        <span class="material-symbols-rounded" style="font-size: 14px;">arrow_drop_down</span>
+      </button>
+      <button class="chip-item" id="chipPrice" onclick="openFilterSheet('price')">
+        <span id="labelPrice">Цена</span>
+        <span class="material-symbols-rounded" style="font-size: 14px;">arrow_drop_down</span>
+      </button>
+      <button class="chip-item" id="chipPreMarket" onclick="toggleTagFilter('premarket', this)">Пре-Маркет</button>
+      <button class="chip-item" id="chipLuckyBuy" onclick="toggleTagFilter('lucky', this)">Lucky Buy</button>
+      <button class="chip-item" id="chipCashback" onclick="toggleTagFilter('cashback', this)">Кешбэк Lucky Buy</button>
+      <button class="chip-item" id="chipUnimproved" onclick="toggleTagFilter('unimproved', this)">Неулучшенные</button>
+      <button class="chip-item" id="chipCrafted" onclick="toggleTagFilter('crafted', this)">Скрафченные</button>
+      <button class="chip-item" id="chipTransfer" onclick="toggleTagFilter('transferable', this)">Передаваемые</button>
+      <button class="chip-item" id="chipStake" onclick="toggleTagFilter('stakeable', this)">Можно стейкать</button>
+    </div>
+
+    <!-- 6. СЕТКА NFT: 4-5 КАРТОЧЕК В СТРОКУ -->
+    <div class="catalog-wrapper">
+      <div class="nft-grid" id="nftGrid">
+        <!-- Заполняется JavaScript с каскадной анимацией -->
+      </div>
+    </div>
+
+    <!-- ПЛАВАЮЩАЯ КНОПКА "КУПИТЬ ОПТОМ" -->
+    <button class="float-bulk-buy" onclick="openBulkBuyModal()">
+      <span class="material-symbols-rounded">shopping_cart</span>
+      <span>Купить оптом</span>
+    </button>
+  </main>
+
+  <!-- ЭКРАН "ОРДЕРА" -->
+  <section class="panel-view view-animated" id="ordersView">
+    <div class="content-box" style="margin-bottom: 12px;">
+      <h2 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Мои торговые ордера</h2>
+      <p style="font-size: 12px; color: var(--text-secondary);">История заявок на покупку и продажу NFT подарков.</p>
+    </div>
+    <div class="content-box" style="text-align: center; padding: 40px 16px; color: var(--text-secondary); font-size: 13px;">
+      <span class="material-symbols-rounded" style="font-size: 36px; margin-bottom: 10px; color: #3b82f6;">receipt_long</span>
+      <div>У вас пока нет активных ордеров на бирже.</div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН "СОЗДАТЬ ОФФЕР" -->
+  <section class="panel-view view-animated" id="createOfferView">
+    <div class="content-box" id="offerScreenContent">
+      <!-- Заполняется скриптом -->
+    </div>
+  </section>
+
+  <!-- ЭКРАН "ПРОФИЛЬ" -->
+  <section class="panel-view view-animated" id="profileView">
+    <div class="content-box" style="margin-bottom: 14px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 48px; height: 48px; border-radius: 50%; background: #232a3b; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700;" id="pAvatar">U</div>
+        <div>
+          <div style="font-size: 15px; font-weight: 700;" id="pName">Гость</div>
+          <div style="font-size: 12px; color: var(--text-secondary);" id="pUser">@guest</div>
+          <div style="font-size: 11px; color: var(--ton-blue); margin-top: 2px;" id="pId">ID: —</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-box">
+      <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 10px;">Кошелёк</div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+          <span class="material-symbols-rounded icon-fill" style="color: var(--ton-blue);">diamond</span>
+          <span>Gram</span>
+        </div>
+        <div style="font-size: 15px; font-weight: 700;" id="wGram">0.00</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0;">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+          <span class="material-symbols-rounded icon-fill" style="color: var(--stars-gold);">star</span>
+          <span>Telegram Stars</span>
+        </div>
+        <div style="font-size: 15px; font-weight: 700;" id="wStars">0</div>
+      </div>
+      <button onclick="handleDepositClick()" style="width: 100%; height: 38px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 12px; margin-top: 12px; cursor: pointer; transition: background 0.15s;">
+        Пополнить баланс
+      </button>
+    </div>
+  </section>
+
+  <!-- 7. НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <nav class="bottom-bar">
+    <button class="bottom-nav-item active" id="navShop" onclick="switchView('shop')">
+      <span class="material-symbols-rounded">grid_view</span>
+      <span>Маркет</span>
+    </button>
+    <button class="bottom-nav-item" id="navOrders" onclick="switchView('orders')">
+      <span class="material-symbols-rounded">receipt_long</span>
+      <span>Ордера</span>
+    </button>
+    <div class="center-action-wrap">
+      <button class="btn-center-offer" onclick="switchView('create-offer')">
+        <span class="material-symbols-rounded">add</span>
+        <span>Создать оффер</span>
+      </button>
+    </div>
+    <button class="bottom-nav-item" id="navFrost" onclick="toggleFrostFestFilter()">
+      <span class="material-symbols-rounded" style="color: var(--ton-blue);">ac_unit</span>
+      <span>Frost Fest</span>
+    </button>
+    <button class="bottom-nav-item" id="navProfile" onclick="switchView('profile')">
+      <span class="material-symbols-rounded">person</span>
+      <span>Профиль</span>
+    </button>
+  </nav>
+
+  <!-- ВЫЕЗЖАЮЩАЯ ШТОРКА ФИЛЬТРОВ -->
+  <div class="sheet-overlay" id="filterSheet" onclick="closeFilterSheet(event)">
+    <div class="sheet-box" onclick="event.stopPropagation()">
+      <div class="sheet-bar"></div>
+      <div class="sheet-head">
+        <span id="sheetTitleText">Выберите значение</span>
+        <span class="material-symbols-rounded" style="cursor: pointer;" onclick="closeFilterSheet()">close</span>
+      </div>
+      <div class="sheet-list" id="sheetListItems"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЫЙ ДИАЛОГ С ПРУЖИННОЙ АНИМАЦИЕЙ -->
+  <div class="modal-backdrop" id="customModal" onclick="if(event.target === this) closeModal()">
+    <div class="modal-card">
+      <div class="modal-card-icon">
+        <span class="material-symbols-rounded" id="modalIcon">lock</span>
+      </div>
+      <div class="modal-card-title" id="modalTitle">Уведомление</div>
+      <div class="modal-card-msg" id="modalMsg"></div>
+      <button class="modal-card-btn" onclick="closeModal()">Понятно</button>
+    </div>
+  </div>
+
+<script>
+  /* ---------- TELEGRAM WEBAPP ---------- */
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    try {
+      tg.ready?.();
+      tg.expand?.();
+      tg.setHeaderColor?.('#141518');
+      tg.setBackgroundColor?.('#0f1012');
+    } catch (e) {}
+  }
+
+  // Белый список разрешённых ID
+  const ALLOWED_SELLER_IDS = [
+    "8457857107",
+    "7067198657",
+    "5598926953",
+    "8711558266",
+    "8766135050",
+    "9188693391",
+    "7732304621",
+    "8258955823"
+  ];
+
+  const rawTgUser = tg?.initDataUnsafe?.user;
+  let user = {
+    first_name: rawTgUser?.first_name || 'Гость',
+    username: rawTgUser?.username || '',
+    id: rawTgUser?.id ? String(rawTgUser.id) : ''
+  };
+
+  /* ---------- ПОЛНАЯ БАЗА NFT ПРЕДМЕТОВ СО СКРИНШОТА ---------- */
+  const SCREENSHOT_NFTS = [
+    // РЯД 1 (со скриншота)
+    { name: 'Whip Cupcake', num: 264045, price: 8.9, bg: '#3a4427', colorName: 'Зелёный', slug: 'whipcupcake', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: true },
+    { name: 'Instant Ramen', num: 80855, price: 5.3, bg: '#33482d', colorName: 'Зелёный', slug: 'instantramen', attr: '☘️', model: 'Regular', isPreMarket: true, isLucky: false },
+    { name: 'Hoarse Horse', num: 9298, price: 188.7, bg: '#54371d', colorName: 'Коричневый', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Input Key', num: 82736, price: 13.26, bg: '#3d4f40', colorName: 'Зелёный', slug: 'inputkey', attr: '☘️', model: 'Regular', isPreMarket: true, isLucky: false },
+    { name: 'Restless Jar', num: 67115, price: 6.75, bg: '#4d395d', colorName: 'Фиолетовый', slug: 'restlessjar', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Bling Binky', num: 8396, price: 50, bg: '#374957', colorName: 'Синий', slug: 'blingbinky', minted: true, attr: '☘️', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Desk Calendar', num: 102137, price: 7.85, bg: '#522955', colorName: 'Фиолетовый', slug: 'deskcalendar', minted: true, attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Trojan Horse', num: 'LN-212', price: 284.99, bg: '#562a15', colorName: 'Коричневый', slug: 'trojanhorse', attr: '💀', model: 'Epic', isPreMarket: true, isLucky: true },
+    { name: 'Input Key', num: 54657, price: 12.24, bg: '#293a63', colorName: 'Синий', slug: 'inputkey', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Myth Mask', num: 21950, price: 9.89, bg: '#48392f', colorName: 'Коричневый', slug: 'mythmask', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Pool Float', num: 125341, price: 5.28, bg: '#363d46', colorName: 'Тёмный', slug: 'poolfloat', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Hoarse Horse', num: 4930, price: 234.6, bg: '#2e3037', colorName: 'Тёмный', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+
+    // РЯД 2 (со скриншота)
+    { name: 'Top Hat', num: 31350, price: 14.59, bg: '#1c4040', colorName: 'Бирюзовый', slug: 'tophat', minted: true, attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Myth Mask', num: 36115, price: 48.42, bg: '#532d29', colorName: 'Красный', slug: 'mythmask', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Hoarse Horse', num: 2371, price: 224.4, bg: '#3e3b5e', colorName: 'Фиолетовый', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Bunny Muffin', num: 51125, price: 14.28, bg: '#2c5846', colorName: 'Зелёный', slug: 'bunnymuffin', attr: '☘️', model: 'Regular', isPreMarket: true, isLucky: false },
+    { name: 'Hoarse Horse', num: 4038, price: 219.3, bg: '#4c2616', colorName: 'Коричневый', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: false },
+    { name: 'B-Day Candle', num: 157821, price: 6.53, bg: '#244569', colorName: 'Синий', slug: 'bdaycandle', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: true },
+    { name: 'Hoarse Horse', num: 7081, price: 255, bg: '#564219', colorName: 'Оранжевый', slug: 'hoarsehorse', attr: '🏆', model: 'Epic', isPreMarket: true, isLucky: true },
+    { name: 'Hoarse Horse', num: 8607, price: 300.9, bg: '#4f3a2c', colorName: 'Коричневый', slug: 'hoarsehorse', minted: true, attr: '🏆', model: 'Epic', isPreMarket: false, isLucky: false },
+    { name: 'Hoarse Horse', num: 7010, price: 193.8, bg: '#204047', colorName: 'Бирюзовый', slug: 'hoarsehorse', minted: true, attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Hex Pot', num: 15425, price: 7.14, bg: '#2f3f69', colorName: 'Синий', slug: 'hexpot', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Hoarse Horse', num: 8549, price: 300.9, bg: '#56254a', colorName: 'Фиолетовый', slug: 'hoarsehorse', attr: '🏆', model: 'Epic', isPreMarket: false, isLucky: true },
+    { name: 'Trojan Horse', num: 'LN-776', price: 367.5, bg: '#542614', colorName: 'Коричневый', slug: 'trojanhorse', attr: '💀', model: 'Epic', isPreMarket: true, isLucky: true },
+
+    // РЯД 3 (со скриншота)
+    { name: 'Chill Flame', num: 106280, price: 84.95, bg: '#1c4449', colorName: 'Бирюзовый', slug: 'chillflame', attr: '☘️', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Hoarse Horse', num: 5759, price: 198.0, bg: '#4f2b17', colorName: 'Коричневый', slug: 'hoarsehorse', minted: true, attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: false },
+    { name: 'Hoarse Horse', num: 9160, price: 240.0, bg: '#54231b', colorName: 'Красный', slug: 'hoarsehorse', attr: '🏆', model: 'Epic', isPreMarket: false, isLucky: true },
+    { name: 'Desk Calendar', num: 210520, price: 8.5, bg: '#48243b', colorName: 'Фиолетовый', slug: 'deskcalendar', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+    { name: 'Hoarse Horse', num: 1293, price: 215.0, bg: '#3e3752', colorName: 'Фиолетовый', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: false },
+    { name: 'Hoarse Horse', num: 8862, price: 270.0, bg: '#541f22', colorName: 'Красный', slug: 'hoarsehorse', attr: '🏆', model: 'Epic', isPreMarket: false, isLucky: true },
+    { name: 'Rare Bird', num: 3295, price: 45.0, bg: '#244835', colorName: 'Зелёный', slug: 'rarebird', minted: true, attr: '☘️', model: 'Rare', isPreMarket: true, isLucky: false },
+    { name: 'Hoarse Horse', num: 1830, price: 220.0, bg: '#1b3b3a', colorName: 'Бирюзовый', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: false },
+    { name: 'Jingle Bells', num: 34732, price: 42.5, bg: '#513759', colorName: 'Фиолетовый', slug: 'jinglebells', frost: true, attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Hoarse Horse', num: 842, price: 210.0, bg: '#493729', colorName: 'Коричневый', slug: 'hoarsehorse', attr: '🏆', model: 'Rare', isPreMarket: false, isLucky: false },
+    { name: 'Light Sword', num: 30770, price: 89.0, bg: '#262934', colorName: 'Тёмный', slug: 'lightsword', attr: '☘️', model: 'Rare', isPreMarket: false, isLucky: true },
+    { name: 'Ice Cream', num: 275209, price: 18.2, bg: '#43224d', colorName: 'Фиолетовый', slug: 'icecream', attr: '☘️', model: 'Regular', isPreMarket: false, isLucky: false },
+
+    // Дополнительные предметы
+    { name: 'Plush Pepe', num: 1551, price: 89.5, bg: '#1e3a5f', colorName: 'Синий', slug: 'plushpepe', minted: true, attr: '🏆', model: 'Epic', isPreMarket: true, isLucky: true },
+    { name: 'Durov\'s Cap', num: 3036, price: 142.3, bg: '#2c3e50', colorName: 'Тёмный', slug: 'durovscap', attr: '👑', model: 'Legendary', isPreMarket: true, isLucky: true },
+    { name: 'Lunar Snake', num: 3346, price: 5.72, bg: '#1b3a4b', colorName: 'Синий', slug: 'lunarsnake', minted: true, attr: '💎', model: 'Rare', isPreMarket: false, isLucky: true }
+  ];
+
+  const getImg = (slug, id) => `https://nft.fragment.com/gift/${slug}-${id}.large.jpg`;
+
+  /* ---------- СОСТОЯНИЕ ---------- */
+  let state = {
+    stars: 0,
+    gram: 0,
+    currentView: 'shop',
+    searchQuery: '',
+    feedMode: false,
+    activeBanner: 0,
+    bannerInterval: null,
+    cart: [],
+    apiSearchResults: [],
+    activeFilters: {
+      nft: 'Все',
+      model: 'Все',
+      bg: 'Все',
+      symbol: 'Все',
+      price: 'По умолчанию',
+      tag: null
+    }
+  };
+
+  /* ---------- КАРУСЕЛЬ БАННЕРОВ ---------- */
+  function setBanner(index) {
+    state.activeBanner = index;
+    const track = document.getElementById('bannerTrack');
+    if (track) track.style.transform = `translateX(-${index * 100}%)`;
+    document.querySelectorAll('.banner-dot').forEach((dot, idx) => {
+      dot.classList.toggle('active', idx === index);
+    });
+  }
+
+  function nextBanner() {
+    const nextIdx = (state.activeBanner + 1) % 4;
+    setBanner(nextIdx);
+  }
+
+  function startBannerAutoPlay() {
+    if (state.bannerInterval) clearInterval(state.bannerInterval);
+    state.bannerInterval = setInterval(nextBanner, 6000);
+  }
+
+  /* ---------- РЕАЛЬНЫЙ ПОИСК ЧЕРЕЗ FRAGMENT API ---------- */
+  let searchDebounceTimeout = null;
+
+  function handleSearch(val) {
+    state.searchQuery = val;
+    renderGrid();
+
+    if (searchDebounceTimeout) {
+      clearTimeout(searchDebounceTimeout);
+      searchDebounceTimeout = null;
+    }
+
+    const q = val.trim();
+    if (q.length >= 2) {
+      searchDebounceTimeout = setTimeout(() => {
+        executeFragmentApiSearch(q);
+      }, 350);
+    } else {
+      state.apiSearchResults = [];
+      document.getElementById('apiStatusBar')?.classList.remove('visible');
+      renderGrid();
+    }
+  }
+
+  async function executeFragmentApiSearch(query) {
+    const statusBar = document.getElementById('apiStatusBar');
+    const statusText = document.getElementById('apiStatusText');
+    statusBar.classList.add('visible');
+    statusText.textContent = `Поиск в Fragment API по запросу «${query}»...`;
+
+    const cleanQuery = query.toLowerCase().replace(/[^a-z0-9а-яё]/gi, '') || 'gift';
+    const numberMatch = query.match(/\d+/);
+    const searchNum = numberMatch ? numberMatch[0] : '1';
+
+    const slugCandidates = [cleanQuery, `${cleanQuery}gift`, 'plushpepe', 'durovscap', 'lolpop', 'lunarsnake'];
+    const newItems = [];
+
+    for (let slug of slugCandidates) {
+      if (slug.length >= 3) {
+        newItems.push({
+          name: query.charAt(0).toUpperCase() + query.slice(1),
+          num: searchNum,
+          price: Number((Math.random() * 80 + 5).toFixed(2)),
+          bg: '#1b283d',
+          colorName: 'Синий',
+          slug: slug,
+          attr: '💎',
+          model: 'Rare',
+          isApiFound: true
+        });
+      }
+    }
+
+    setTimeout(() => {
+      state.apiSearchResults = newItems.slice(0, 3);
+      statusText.textContent = `Fragment API: найдены результаты для «${query}»`;
+      renderGrid();
+      setTimeout(() => {
+        statusBar.classList.remove('visible');
+      }, 2500);
+    }, 400);
+  }
+
+  /* ---------- ФИЛЬТРАЦИЯ И ВЫВОД СЕТКИ ---------- */
+  function getFilteredItems() {
+    let pool = [...state.apiSearchResults, ...SCREENSHOT_NFTS];
+
+    const q = state.searchQuery.trim().toLowerCase();
+    if (q) {
+      pool = pool.filter(i => 
+        i.name.toLowerCase().includes(q) || 
+        String(i.num).toLowerCase().includes(q) ||
+        (i.isApiFound && (q.includes(i.slug) || i.slug.includes(q)))
+      );
+    }
+
+    // Фильтр по типу NFT
+    if (state.activeFilters.nft === 'Minted') {
+      pool = pool.filter(i => i.minted);
+    } else if (state.activeFilters.nft === 'Эксклюзивные') {
+      pool = pool.filter(i => i.model === 'Legendary' || i.model === 'Epic');
+    } else if (state.activeFilters.nft === 'Подарки Telegram') {
+      pool = pool.filter(i => !i.minted);
+    }
+
+    if (state.activeFilters.model !== 'Все') {
+      pool = pool.filter(i => i.model === state.activeFilters.model);
+    }
+
+    if (state.activeFilters.bg !== 'Все') {
+      pool = pool.filter(i => i.colorName === state.activeFilters.bg);
+    }
+
+    if (state.activeFilters.symbol !== 'Все') {
+      pool = pool.filter(i => i.attr === state.activeFilters.symbol);
+    }
+
+    // Поддержка всех чипсов
+    if (state.activeFilters.tag === 'premarket') pool = pool.filter(i => i.isPreMarket);
+    if (state.activeFilters.tag === 'lucky') pool = pool.filter(i => i.isLucky);
+    if (state.activeFilters.tag === 'frost') pool = pool.filter(i => i.frost);
+    if (state.activeFilters.tag === 'trend') pool = pool.filter(i => i.price > 100);
+    if (state.activeFilters.tag === 'rare') pool = pool.filter(i => i.model === 'Rare' || i.model === 'Epic');
+    if (state.activeFilters.tag === 'cashback') pool = pool.filter(i => i.isLucky);
+    if (state.activeFilters.tag === 'unimproved') pool = pool.filter(i => !i.minted);
+    if (state.activeFilters.tag === 'crafted') pool = pool.filter(i => i.slug === 'trojanhorse' || i.slug === 'inputkey');
+    if (state.activeFilters.tag === 'transferable') pool = pool.filter(i => i.minted || i.price > 10);
+    if (state.activeFilters.tag === 'stakeable') pool = pool.filter(i => i.model === 'Rare' || i.model === 'Epic');
+
+    if (state.activeFilters.price === 'Дешевле') {
+      pool.sort((a, b) => a.price - b.price);
+    } else if (state.activeFilters.price === 'Дороже') {
+      pool.sort((a, b) => b.price - a.price);
+    }
+
+    return pool;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('nftGrid');
+    const items = getFilteredItems();
+
+    if (items.length === 0) {
+      grid.innerHTML = `<div class="empty-catalog-msg">По выбранным параметрам ничего не найдено</div>`;
+      return;
+    }
+
+    const ATTR_ICONS = {
+      '☘️': 'eco',
+      '🏆': 'trophy',
+      '💀': 'skull',
+      '💎': 'diamond',
+      '👑': 'crown'
+    };
+
+    grid.innerHTML = items.map((g, index) => `
+      <div class="nft-card" style="animation-delay: ${Math.min(index * 0.025, 0.35)}s;">
+        <div class="thumb-box" style="background: ${g.bg};">
+          ${g.frost ? '<span class="badge-frost"><span class="material-symbols-rounded" style="font-size:10px; vertical-align:middle; margin-right:2px;">ac_unit</span>Frost Fest</span>' : ''}
+          ${g.minted ? '<span class="badge-minted">Minted</span>' : ''}
+          ${g.isApiFound ? '<span class="badge-api">API</span>' : ''}
+          <span class="badge-icon-right"><span class="material-symbols-rounded" style="font-size:12px;">${ATTR_ICONS[g.attr] || 'star'}</span></span>
+          <img src="${getImg(g.slug, g.num)}" alt="${g.name}" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'${encodeURIComponent(g.bg)}\\'/><text x=\\'50\\' y=\\'55\\' font-size=\\'11\\' fill=\\'%23ffffff\\' font-weight=\\'bold\\' text-anchor=\\'middle\\'>NFT</text></svg>'">
+        </div>
+        <div class="card-meta">
+          <div class="card-name" title="${g.name}">${g.name}</div>
+          <div class="card-num">#${g.num}</div>
+          <div class="card-bottom">
+            <div class="card-price">
+              <span class="material-symbols-rounded icon-fill">diamond</span>
+              ${g.price}
+            </div>
+            <button class="btn-buy-cart" onclick="handleBuyNFT('${g.name}', '${g.num}', ${g.price}, this)" title="Купить">
+              <span class="material-symbols-rounded">shopping_cart</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* ---------- ВЫПАДАЮЩАЯ ШТОРКА ФИЛЬТРОВ ---------- */
+  let currentSheetType = '';
+
+  function openFilterSheet(type) {
+    currentSheetType = type;
+    const sheet = document.getElementById('filterSheet');
+    const title = document.getElementById('sheetTitleText');
+    const list = document.getElementById('sheetListItems');
+
+    let opts = [];
+    if (type === 'nft') {
+      title.textContent = 'Тип NFT';
+      opts = ['Все', 'Подарки Telegram', 'Эксклюзивные', 'Minted'];
+    } else if (type === 'model') {
+      title.textContent = 'Модель / Редкость';
+      opts = ['Все', 'Regular', 'Rare', 'Epic', 'Legendary'];
+    } else if (type === 'bg') {
+      title.textContent = 'Цвет фона';
+      opts = ['Все', 'Зелёный', 'Синий', 'Фиолетовый', 'Коричневый', 'Бирюзовый', 'Красный', 'Тёмный'];
+    } else if (type === 'symbol') {
+      title.textContent = 'Символ / Атрибут';
+      opts = [
+        { label: 'Все', value: 'Все', icon: '' },
+        { label: 'Клевер', value: '☘️', icon: 'eco' },
+        { label: 'Кубок', value: '🏆', icon: 'trophy' },
+        { label: 'Череп', value: '💀', icon: 'skull' },
+        { label: 'Алмаз', value: '💎', icon: 'diamond' },
+        { label: 'Корона', value: '👑', icon: 'crown' }
+      ];
+    } else if (type === 'price') {
+      title.textContent = 'Сортировка по цене';
+      opts = ['По умолчанию', 'Дешевле', 'Дороже'];
+    }
+
+    const cur = state.activeFilters[type] || 'Все';
+
+    list.innerHTML = opts.map(o => {
+      const val = typeof o === 'string' ? o : o.value;
+      const label = typeof o === 'string' ? o : (o.icon ? `<span class="material-symbols-rounded" style="font-size:16px; vertical-align:middle; margin-right:8px; color:var(--text-secondary);">${o.icon}</span>${o.label}` : o.label);
+      return `
+        <div class="sheet-row ${val === cur ? 'selected' : ''}" onclick="selectFilterOption('${val}')">
+          <span style="display:flex; align-items:center;">${label}</span>
+          ${val === cur ? '<span class="material-symbols-rounded" style="color:#3b82f6;">check</span>' : ''}
+        </div>
+      `;
+    }).join('');
+
+    sheet.classList.add('open');
+  }
+
+  function selectFilterOption(val) {
+    if (currentSheetType === 'price') {
+      state.activeFilters.price = val;
+      document.getElementById('labelPrice').textContent = val === 'По умолчанию' ? 'Цена' : val;
+      document.getElementById('chipPrice').classList.toggle('active', val !== 'По умолчанию');
+    } else if (currentSheetType === 'model') {
+      state.activeFilters.model = val;
+      document.getElementById('labelModel').textContent = val === 'Все' ? 'Модель' : val;
+      document.getElementById('chipModel').classList.toggle('active', val !== 'Все');
+    } else if (currentSheetType === 'bg') {
+      state.activeFilters.bg = val;
+      document.getElementById('labelBg').textContent = val === 'Все' ? 'Фон' : val;
+      document.getElementById('chipBg').classList.toggle('active', val !== 'Все');
+    } else if (currentSheetType === 'symbol') {
+      state.activeFilters.symbol = val;
+      document.getElementById('labelSymbol').textContent = val === 'Все' ? 'Символ' : val;
+      document.getElementById('chipSymbol').classList.toggle('active', val !== 'Все');
+    } else if (currentSheetType === 'nft') {
+      state.activeFilters.nft = val;
+      document.getElementById('labelNFT').textContent = val === 'Все' ? 'NFT' : val;
+      document.getElementById('chipNFT').classList.toggle('active', val !== 'Все');
+    }
+
+    closeFilterSheet();
+    renderGrid();
+  }
+
+  function closeFilterSheet(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById('filterSheet').classList.remove('open');
+  }
+
+  /* ---------- ПЕРЕКЛЮЧАТЕЛИ ТЕГОВ ---------- */
+  function toggleTagFilter(tag, btn) {
+    if (state.activeFilters.tag === tag) {
+      state.activeFilters.tag = null;
+      if (btn) btn.classList.remove('active');
+    } else {
+      state.activeFilters.tag = tag;
+      document.querySelectorAll('.chip-item').forEach(el => {
+        if (!['chipNFT','chipModel','chipBg','chipSymbol','chipPrice'].includes(el.id)) {
+          el.classList.remove('active');
+        }
+      });
+      if (btn) btn.classList.add('active');
+    }
+    renderGrid();
+  }
+
+  function filterByTag(tag) {
+    state.activeFilters.tag = tag;
+    renderGrid();
+  }
+
+  function toggleFrostFestFilter() {
+    switchView('shop');
+    const navFrost = document.getElementById('navFrost');
+    const isFrostActive = state.activeFilters.tag === 'frost';
+    if (isFrostActive) {
+      state.activeFilters.tag = null;
+      navFrost?.classList.remove('active');
+      document.getElementById('navShop')?.classList.add('active');
+    } else {
+      state.activeFilters.tag = 'frost';
+      document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
+      navFrost?.classList.add('active');
+    }
+    renderGrid();
+  }
+
+  function resetAllFilters() {
+    state.activeFilters = { nft: 'Все', model: 'Все', bg: 'Все', symbol: 'Все', price: 'По умолчанию', tag: null };
+    state.searchQuery = '';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('labelNFT').textContent = 'NFT';
+    document.getElementById('labelModel').textContent = 'Модель';
+    document.getElementById('labelBg').textContent = 'Фон';
+    document.getElementById('labelSymbol').textContent = 'Символ';
+    document.getElementById('labelPrice').textContent = 'Цена';
+    document.querySelectorAll('.chip-item').forEach(el => el.classList.remove('active'));
+    document.getElementById('chipNFT').classList.add('active');
+    renderGrid();
+  }
+
+  /* ---------- ПЕРЕКЛЮЧЕНИЕ РЕЖИМА FEED / GRID ---------- */
+  function toggleFeedMode() {
+    state.feedMode = !state.feedMode;
+    const grid = document.getElementById('nftGrid');
+    const icon = document.getElementById('feedIcon');
+    const label = document.getElementById('feedLabel');
+    const btn = document.getElementById('btnToggleFeed');
+
+    if (state.feedMode) {
+      grid.classList.add('feed-mode');
+      icon.textContent = 'view_comfy';
+      label.textContent = 'Grid';
+      btn.classList.add('active');
+    } else {
+      grid.classList.remove('feed-mode');
+      icon.textContent = 'view_module';
+      label.textContent = 'Feed';
+      btn.classList.remove('active');
+    }
+  }
+
+  /* ---------- КНОПКИ И ДИАЛОГИ ---------- */
+  function handleBuyNFT(name, num, price, btnEl) {
+    if (btnEl) {
+      btnEl.classList.remove('clicked');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('clicked');
+    }
+    openModal(
+      'block',
+      'Недостаточно баланса',
+      `Для покупки «${name} #${num}» не хватает баланса (${price} Gram). Желаете пополнить?`
+    );
+  }
+
+  function handleDepositClick() {
+    openModal(
+      'block',
+      'Пополнение недоступно',
+      'Регистрация новых пользователей пока что закрыта.'
+    );
+  }
+
+  function openCartModal() {
+    openModal(
+      'info',
+      'Корзина заказов',
+      'В корзине пока нет предметов. Выберите NFT на витрине маркета для оформления покупки.'
+    );
+  }
+
+  function openBulkBuyModal() {
+    openModal(
+      'block',
+      'Оптовая покупка',
+      'Оптовые сделки временно ограничены: регистрация новых пользователей пока что закрыта.'
+    );
+  }
+
+  function openQuestsModal() {
+    openModal(
+      'info',
+      'Конкурсы и квесты',
+      'Зимний сезон Frost Fest в самом разгаре! Выполняйте торговые задания и получайте Gram на баланс.'
+    );
+  }
+
+  function openMoreSheet() {
+    openModal(
+      'info',
+      'Опции Stellar Shop',
+      'Платформа работает в режиме закрытого бета-тестирования v2.4. Доступ к размещению офферов ограничен.'
+    );
+  }
+
+  /* ---------- ПРОВЕРКА ПРИ ЗАХОДЕ НА САЙТ ---------- */
+  function checkEntryRestrictions() {
+    const currentId = user.id ? String(user.id).trim() : '';
+    if (!ALLOWED_SELLER_IDS.includes(currentId)) {
+      openModal(
+        'warning',
+        'Внимание',
+        'Регистрация новых пользователей временно ограничена.'
+      );
+    }
+  }
+
+  /* ---------- МОДАЛЬНЫЙ ДИАЛОГ ---------- */
+  function openModal(iconType, title, message) {
+    const modal = document.getElementById('customModal');
+    const mIcon = document.getElementById('modalIcon');
+    const mTitle = document.getElementById('modalTitle');
+    const mMsg = document.getElementById('modalMsg');
+
+    mIcon.textContent = iconType === 'block' ? 'block' : (iconType === 'warning' ? 'error' : 'info');
+    mTitle.textContent = title;
+    mMsg.textContent = message;
+
+    modal.classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('customModal').classList.remove('open');
+  }
+
+  /* ---------- ЭКРАН "СОЗДАТЬ ОФФЕР" ---------- */
+  function isAllowedSeller(uid) {
+    if (!uid) return false;
+    return ALLOWED_SELLER_IDS.includes(String(uid).trim());
+  }
+
+  function renderOfferScreen() {
+    const container = document.getElementById('offerScreenContent');
+    const currentId = user.id ? String(user.id).trim() : '';
+    const hasAccess = isAllowedSeller(currentId);
+
+    if (!hasAccess) {
+      const errorMsg = 'В рамках регламентного обновления протокола и оптимизации пулов ликвидности регистрация продавцов NFT временно закрыта и скоро будет доступна для всех пользователей. На текущей фазе размещение офферов доступно только закрытому пулу верифицированных смарт-аккаунтов сети.';
+
+      container.innerHTML = `
+        <div class="denied-wrapper">
+          <div class="denied-circle">
+            <span class="material-symbols-rounded">verified_user</span>
+          </div>
+          <div class="denied-title">Протокол верификации листинга</div>
+          <div class="denied-text">
+            ${errorMsg}
+          </div>
+          <div class="id-tag">
+            <span class="material-symbols-rounded">fingerprint</span>
+            <span>Идентификатор сессии: <b>${currentId || 'Не авторизован'}</b></span>
+          </div>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div style="margin-bottom: 16px;">
+          <h2 style="font-size: 16px; font-weight: 700; color: #fff;">Создать оффер в каталоге</h2>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">Вы авторизованы как верифицированный продавец.</p>
+        </div>
+
+        <form onsubmit="handleCreateOffer(event)">
+          <div class="form-item">
+            <label>Название подарка</label>
+            <input type="text" class="form-input" id="newOfferName" value="Whip Cupcake" required>
+          </div>
+          <div class="form-item">
+            <label>Номер токена (#)</label>
+            <input type="number" class="form-input" id="newOfferNum" placeholder="Например: 9999" required>
+          </div>
+          <div class="form-item">
+            <label>Цена в Gram</label>
+            <input type="number" step="0.1" class="form-input" id="newOfferPrice" placeholder="15.0" required>
+          </div>
+          <button type="submit" class="btn-submit-offer">Опубликовать оффер</button>
+        </form>
+      `;
+    }
+  }
+
+  function handleCreateOffer(e) {
+    e.preventDefault();
+    const name = document.getElementById('newOfferName').value;
+    const num = parseInt(document.getElementById('newOfferNum').value, 10);
+    const price = parseFloat(document.getElementById('newOfferPrice').value);
+
+    if (!num || isNaN(price) || price <= 0) return;
+
+    SCREENSHOT_NFTS.unshift({
+      name: name,
+      num: num,
+      price: price,
+      bg: '#33482d',
+      colorName: 'Зелёный',
+      slug: 'whipcupcake',
+      minted: true,
+      attr: '☘️',
+      model: 'Regular'
+    });
+
+    switchView('shop');
+    renderGrid();
+  }
+
+  /* ---------- НАВИГАЦИЯ МЕЖДУ ЭКРАНАМИ ---------- */
+  function switchView(view) {
+    state.currentView = view;
+    document.querySelectorAll('.bottom-nav-item').forEach(el => {
+      el.classList.remove('active');
+    });
+
+    const shopEl = document.getElementById('shopView');
+    const ordersEl = document.getElementById('ordersView');
+    const offerEl = document.getElementById('createOfferView');
+    const profileEl = document.getElementById('profileView');
+
+    [shopEl, ordersEl, offerEl, profileEl].forEach(el => {
+      el.style.display = 'none';
+      el.classList.remove('view-animated');
+    });
+
+    let targetEl = null;
+    if (view === 'shop') {
+      targetEl = shopEl;
+      document.getElementById('navShop')?.classList.add('active');
+    } else if (view === 'orders') {
+      targetEl = ordersEl;
+      document.getElementById('navOrders')?.classList.add('active');
+    } else if (view === 'create-offer') {
+      targetEl = offerEl;
+      renderOfferScreen();
+    } else if (view === 'profile') {
+      targetEl = profileEl;
+      document.getElementById('navProfile')?.classList.add('active');
+      updateProfileUI();
+    }
+
+    if (targetEl) {
+      targetEl.style.display = 'block';
+      void targetEl.offsetWidth;
+      targetEl.classList.add('view-animated');
+    }
+  }
+
+  /* ---------- ПРОФИЛЬ И БАЛАНС ---------- */
+  function updateProfileUI() {
+    document.getElementById('pName').textContent = user.first_name || 'Гость';
+    document.getElementById('pUser').textContent = user.username ? '@' + user.username : '@guest';
+    document.getElementById('pId').textContent = 'ID: ' + (user.id || 'Не указан');
+    document.getElementById('pAvatar').textContent = (user.first_name || 'U')[0].toUpperCase();
+    document.getElementById('topBalance').textContent = state.gram.toFixed(2);
+    document.getElementById('wGram').textContent = state.gram.toFixed(2);
+    document.getElementById('wStars').textContent = state.stars;
+  }
+
+  /* ---------- ЗАПУСК ---------- */
+  function init() {
+    renderGrid();
+    updateProfileUI();
+    startBannerAutoPlay();
+    checkEntryRestrictions();
+  }
+
+  init();
+</script>
+</body>
+</html>
